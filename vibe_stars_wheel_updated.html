@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Stars Shop — Колесо Бонусів</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f071c;
+            --bg-accent: #251042;
+            --primary: #9d4edd;
+            --secondary: #ff2a85;
+            --gold: #ffd700;
+            --text-light: #ffffff;
+            --panel-bg: rgba(22, 10, 44, 0.98);
+            --success: #00e676;
+            --danger: #ff4d6d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at center, var(--bg-accent) 0%, var(--bg-dark) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .admin-trigger {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            color: var(--gold);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .admin-trigger:hover {
+            background: rgba(255, 215, 0, 0.2);
+            transform: rotate(30deg);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .brand-badge {
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--gold);
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-size: 2.1rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #fff, var(--gold), #ff80b5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 0.98rem;
+            color: #d8c2ff;
+            margin-top: 6px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 330px;
+            height: 330px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 26px;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 34px solid var(--gold);
+            z-index: 10;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+        }
+
+        .wheel-border {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            padding: 10px;
+            background: linear-gradient(135deg, var(--gold), #b8860b, var(--gold));
+            box-shadow: 0 0 40px rgba(157, 78, 221, 0.6), inset 0 0 15px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: block;
+            transition: transform 5s cubic-bezier(0.15, 0.85, 0.15, 1);
+        }
+
+        .center-cap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 54px;
+            height: 54px;
+            background: radial-gradient(circle, #fff 0%, var(--gold) 100%);
+            border-radius: 50%;
+            border: 4px solid var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            z-index: 5;
+        }
+
+        .spin-btn {
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255, 42, 133, 0.5);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .spin-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .status-text {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #d8c2ff;
+            text-align: center;
+            min-height: 22px;
+        }
+
+        /* Модальні вікна */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 4, 20, 0.88);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 100;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: linear-gradient(145deg, #240e44, #140726);
+            border: 2px solid var(--gold);
+            border-radius: 20px;
+            padding: 26px;
+            max-width: 410px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+        }
+
+        .modal h2 {
+            color: var(--gold);
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .prize-big {
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin: 12px 0;
+            color: #fff;
+        }
+
+        .code-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px dashed var(--gold);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--gold);
+            margin: 10px 0;
+            user-select: all;
+        }
+
+        .meta-info {
+            font-size: 0.82rem;
+            color: #cbb2ff;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .btn-gold {
+            background: var(--gold);
+            color: #140726;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.92rem;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.88rem;
+        }
+
+        .btn-danger {
+            background: rgba(255, 77, 109, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 109, 0.45);
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        .btn-success {
+            background: rgba(0, 230, 118, 0.18);
+            color: var(--success);
+            border: 1px solid rgba(0, 230, 118, 0.45);
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+
+        /* Панель власника */
+        .admin-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--gold);
+            border-radius: 18px;
+            max-width: 840px;
+            width: 100%;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .admin-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-header h2 {
+            color: var(--gold);
+            font-size: 1.25rem;
+        }
+
+        .admin-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid transparent;
+            color: #d8c2ff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: rgba(157, 78, 221, 0.35);
+            border-color: var(--gold);
+            color: #fff;
+        }
+
+        .admin-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .card-box h4 {
+            color: var(--gold);
+            margin-bottom: 10px;
+            font-size: 0.96rem;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.84rem;
+            color: #cbb2ff;
+            margin-bottom: 5px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(12, 5, 24, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            padding: 9px 11px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .sector-row {
+            display: grid;
+            grid-template-columns: 2fr 90px 90px 48px 36px;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .sector-row input[type="color"] {
+            width: 100%;
+            height: 36px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .col-labels {
+            display: grid;
+            grid-template-columns: 2fr 90px 90px 48px 36px;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: #bfa6e8;
+            padding: 0 8px 6px;
+        }
+
+        /* Таблиця історії та промокодів */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        th {
+            color: var(--gold);
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.25);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .badge-active {
+            background: rgba(0, 230, 118, 0.18);
+            color: var(--success);
+            border: 1px solid rgba(0, 230, 118, 0.4);
+        }
+
+        .badge-used {
+            background: rgba(255, 77, 109, 0.18);
+            color: var(--danger);
+            border: 1px solid rgba(255, 77, 109, 0.4);
+        }
+
+        .promo-redeem-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 640px) {
+            .sector-row, .col-labels {
+                grid-template-columns: 1fr 1fr;
+            }
+            .col-labels { display: none; }
+        }
+
+        @media (min-width: 480px) {
+            .wheel-wrapper {
+                width: 390px;
+                height: 390px;
+            }
+        }
+    .card-box { color:#eee; }
+    </style>
+</head>
+<body>
+
+    <button class="admin-trigger" id="openAdminBtn" title="Панель власника">⚙</button>
+
+    <header>
+        <div class="brand-badge">✨ VIBE STARS SHOP ✨</div>
+        <h1>Колесо Бонусів</h1>
+        <p class="subtitle">Крути колесо та забирай свій приз!</p>
+    </header>
+
+    <div class="wheel-wrapper">
+        <div class="pointer"></div>
+        <div class="wheel-border">
+            <canvas id="wheelCanvas" width="500" height="500"></canvas>
+            <div class="center-cap">⭐</div>
+        </div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">🎡 Крутити колесо</button>
+    <button class="btn-secondary" id="myPrizesBtn" style="margin-top:12px;">🎁 Мої призи</button>
+    <div id="myPrizesBox" class="card-box" style="display:none; max-width:420px; width:100%; margin-top:14px;"></div>
+    <p class="status-text" id="statusText">Випробуй свою вдачу прямо зараз!</p>
+
+    <!-- Модалка виграшу -->
+    <div class="overlay" id="prizeOverlay">
+        <div class="modal">
+            <div style="font-size: 2.2rem;">🎉</div>
+            <h2>Вітаю!</h2>
+            <p style="font-size: 0.92rem; color: #d8c2ff;">Ви виграли бонус:</p>
+            <div class="prize-big" id="winPrizeLabel">+1 ⭐</div>
+            <p style="font-size: 0.85rem; color: #ccc;">Ваш одноразовий код виграшу:</p>
+            <div class="code-box" id="winCodeBox">+1STARS-0000-XXXX</div>
+            <div class="meta-info" id="winMetaInfo">
+                Бонус: +1 зірочка ⭐<br>
+                Гравець: — | Час: —
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px;">
+                <button class="btn-gold" id="copyCodeBtn">📋 Скопіювати код</button>
+                <button class="btn-secondary" id="sendManagerBtn">✈️ Надіслати код менеджеру</button>
+                <button class="btn-secondary" id="closePrizeBtn">Закрити</button>
+            </div>
+            <p style="font-size: 0.78rem; color: #bfa6e8;">Надішліть цей код менеджеру при покупці. Кожен код діє лише 1 раз!</p>
+        </div>
+    </div>
+
+    <!-- Модалка входу в панель -->
+    <div class="overlay" id="loginOverlay">
+        <div class="modal" style="max-width: 340px;">
+            <h2>⚙ Панель власника</h2>
+            <p style="font-size: 0.85rem; color: #ccc; margin-bottom: 14px;">Введіть PIN-код власника:</p>
+            <input type="password" id="pinInput" class="form-input" placeholder="PIN-код" style="text-align: center; font-size: 1.1rem; margin-bottom: 14px;">
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn-secondary" id="cancelLoginBtn">Скасувати</button>
+                <button class="btn-gold" id="confirmLoginBtn">Увійти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель власника -->
+    <div class="overlay" id="adminOverlay">
+        <div class="admin-panel">
+            <div class="admin-header">
+                <h2>⚙ Панель власника</h2>
+                <button class="btn-secondary" id="closeAdminBtn">✕ Закрити</button>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="tab-btn active" data-tab="tab-sectors">🎡 Сектори та КД</button>
+                <button class="tab-btn" data-tab="tab-history">📜 Історія прокрутів (усі гравці)</button>
+                <button class="tab-btn" data-tab="tab-promos">🎟 Використані промокоди</button>
+                <button class="tab-btn" data-tab="tab-security">🛡 Захист і статистика</button>
+            </div>
+
+            <div class="admin-body">
+                <!-- ВКЛАДКА 1: Сектори, КД та Telegram -->
+                <div class="tab-content active" id="tab-sectors">
+                    <div class="card-box">
+                        <h4>🔔 Миттєві сповіщення адміну в Telegram</h4>
+                        <div class="form-group">
+                            <label>Токен бота від @BotFather (наприклад: 9153246031:AAG...)</label>
+                            <input type="text" id="tgToken" class="form-input" placeholder="Вставте токен бота">
+                        </div>
+                        <div class="form-group">
+                            <label>Куди слати сповіщення (твій ID 6017267849 або ID групи)</label>
+                            <input type="text" id="tgChatId" class="form-input" value="6017267849">
+                        </div>
+                        <button class="btn-secondary" id="testTgBtn">📨 Надіслати тестове сповіщення в ТГ</button>
+                    </div>
+
+                    <div class="card-box">
+                        <h4>⏱ Кулдаун (КД) між обертами</h4>
+                        <div class="form-group">
+                            <label>КД для гравців у хвилинах (0 = без КД)</label>
+                            <input type="number" id="cdMinutes" class="form-input" min="0" value="0">
+                        </div>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #e0cfff; cursor: pointer; margin-bottom: 10px;">
+                            <input type="checkbox" id="globalCdMode">
+                            <span><b>Глобальне КД для всіх</b> (після прокруту будь-ким колесо блокується для всіх гравців на вказаний час; якщо вимкнено — КД персональне для кожного гравця)</span>
+                        </label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn-secondary" id="resetPersonalCdBtn">🔄 Скинути мій особистий таймер КД</button>
+                            <button class="btn-danger" id="resetGlobalCdBtn">⚡ Скинути глобальне КД для всіх</button>
+                        </div>
+                    </div>
+
+                    <div class="card-box">
+                        <h4>🎡 Налаштування секторів</h4>
+                        <p style="font-size: 0.82rem; color: #cbb2ff; margin-bottom: 10px;">
+                            Вкажи назву призу, кількість зірочок для коду (<b>1</b>, <b>2</b>, <b>5</b>) та шанс випадіння у %.
+                        </p>
+                        <div class="col-labels">
+                            <span>Назва призу</span>
+                            <span>Зірочки (код)</span>
+                            <span>Шанс (%)</span>
+                            <span>Колір</span>
+                            <span></span>
+                        </div>
+                        <div id="sectorsContainer"></div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                            <button class="btn-secondary" id="addSectorBtn">+ Додати сектор</button>
+                            <button class="btn-gold" id="saveSettingsBtn">💾 Зберегти налаштування</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 2: Історія прокрутів усіх гравців -->
+                <div class="tab-content" id="tab-history">
+                    <div class="card-box">
+                        <h4>🌐 Синхронізація спільної бази прокрутів (JSONBin.io — опціонально)</h4>
+                        <p style="font-size: 0.8rem; color: #cbb2ff; margin-bottom: 8px;">
+                            Щоб бачити прокрути <b>усіх користувачів з різних телефонів</b> і мати спільне глобальне КД, вкажіть безкоштовний API Key та Bin ID із сервісу <b>jsonbin.io</b> (без нього історія зберігається локально на пристрої).
+                        </p>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                            <input type="text" id="jsonBinId" class="form-input" placeholder="JSONBin Bin ID">
+                            <input type="password" id="jsonBinKey" class="form-input" placeholder="X-Master-Key">
+                        </div>
+                        <button class="btn-secondary" id="saveSyncBtn">Зберегти ключі синхронізації</button>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <h4 style="color: var(--gold);">Останні прокрути користувачів (<span id="totalSpinsCount">0</span>):</h4>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-secondary" id="refreshHistoryBtn">🔄 Оновити</button>
+                            <button class="btn-danger" id="clearHistoryBtn">🗑 Очистити історію</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Час</th>
+                                    <th>Гравець</th>
+                                    <th>Приз</th>
+                                    <th>Код виграшу</th>
+                                    <th>Статус коду</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                
+                <!-- ВКЛАДКА 4: Захист та статистика -->
+                <div class="tab-content" id="tab-security">
+                    <div class="card-box">
+                        <h4>🛡 Обмеження доступу</h4>
+                        <label style="display:flex;gap:8px;align-items:center;margin:10px 0;color:#e0cfff;">
+                            <input type="checkbox" id="telegramOnly"> Дозволяти обертання лише в Telegram Mini App
+                        </label>
+                        <div class="form-group">
+                            <label>Посилання або username каналу для перевірки підписки</label>
+                            <input class="form-input" id="requiredChannel" placeholder="@your_channel">
+                        </div>
+                        <label style="display:flex;gap:8px;align-items:center;margin:10px 0;color:#e0cfff;">
+                            <input type="checkbox" id="requireSubscription"> Вимагати підписку перед обертанням
+                        </label>
+                        <p style="font-size:.8rem;color:#cbb2ff;">Важливо: справжня перевірка підписки та захист Mini App потребують серверної перевірки Telegram initData ботом. Одного index.html недостатньо.</p>
+                    </div>
+                    <div class="card-box">
+                        <h4>📊 Статистика</h4>
+                        <p id="statsSummary">Видано: 0 ⭐ · Погашено: 0 ⭐</p>
+                        <button class="btn-secondary" id="exportConfigBtn">📋 Скопіювати код із налаштуваннями</button>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 3: Введення використаних промокодів -->
+                <div class="tab-content" id="tab-promos">
+                    <div class="card-box">
+                        <h4>🎟 Позначити промокод як використаний</h4>
+                        <p style="font-size: 0.82rem; color: #cbb2ff; margin-bottom: 10px;">
+                            Введіть код, який надіслав клієнт (наприклад, <code>+1STARS-4821-A9B2</code>), щоб перевірити його та списати як використаний.
+                        </p>
+                        <div class="promo-redeem-bar">
+                            <input type="text" id="redeemCodeInput" class="form-input" placeholder="Введіть код виграшу..." style="flex: 1; min-width: 200px; text-transform: uppercase;">
+                            <button class="btn-gold" id="redeemCodeBtn">✅ Погасити код</button>
+                        </div>
+                        <p id="redeemFeedback" style="margin-top: 10px; font-size: 0.88rem; min-height: 20px;"></p>
+                    </div>
+
+                    <h4 style="color: var(--gold); margin-bottom: 10px;">Реєстр усіх виданих та використаних кодів:</h4>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Код</th>
+                                    <th>Бонус</th>
+                                    <th>Гравець</th>
+                                    <th>Статус</th>
+                                    <th>Дія</th>
+                                </tr>
+                            </thead>
+                            <tbody id="promosTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG_KEY = 'vibe_stars_owner_cfg_v3';
+        const HISTORY_KEY = 'vibe_stars_all_spins_v2';
+        const PERSONAL_CD_KEY = 'vibe_stars_personal_last_spin';
+        const GLOBAL_CD_KEY = 'vibe_stars_global_last_spin';
+
+        const defaultConfig = {
+            pin: "001810202300",
+            tgToken: "",
+            tgChatId: "6017267849",
+            cdMinutes: 0,
+            globalCdMode: false,
+            telegramOnly: false,
+            requireSubscription: false,
+            requiredChannel: "",
+            jsonBinId: "",
+            jsonBinKey: "",
+            sectors: [
+                { label: "+1 ⭐", stars: 1, chance: 45, color: "#5a189a" },
+                { label: "+2 ⭐", stars: 2, chance: 30, color: "#ff2a85" },
+                { label: "+1 ⭐", stars: 1, chance: 15, color: "#3c096c" },
+                { label: "+5 ⭐", stars: 5, chance: 10, color: "#c9184a" }
+            ]
+        };
+
+        let config = loadConfig();
+        let allSpins = loadLocalHistory();
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        // Отримання даних гравця (з Telegram WebApp або гість)
+        function getCurrentPlayer() {
+            try {
+                const tg = window.Telegram && window.Telegram.WebApp;
+                if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                    const u = tg.initDataUnsafe.user;
+                    const name = [u.first_name, u.last_name].filter(Boolean).join(' ');
+                    const username = u.username ? ` (@${u.username})` : '';
+                    return `${name}${username} [ID: ${u.id}]`;
+                }
+            } catch (e) {}
+            let guestId = localStorage.getItem('vibe_guest_id');
+            if (!guestId) {
+                guestId = 'Гість #' + Math.floor(1000 + Math.random() * 9000);
+                localStorage.setItem('vibe_guest_id', guestId);
+            }
+            return guestId;
+        }
+
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem(CONFIG_KEY);
+                return raw ? { ...defaultConfig, ...JSON.parse(raw) } : JSON.parse(JSON.stringify(defaultConfig));
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultConfig));
+            }
+        }
+
+        function saveConfig() {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+        }
+
+        function loadLocalHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalHistory() {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(allSpins));
+        }
+
+        // Синхронізація із зовнішньою хмарною базою JSONBin (якщо налаштована власником)
+        async function fetchCloudState() {
+            if (!config.jsonBinId || !config.jsonBinKey) return;
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${config.jsonBinId}/latest`, {
+                    headers: { 'X-Master-Key': config.jsonBinKey }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.record) {
+                        if (data.record.config && typeof data.record.config === "object") {
+                            config = { ...config, ...data.record.config };
+                            saveConfig();
+                            drawWheel();
+                        }
+                        if (Array.isArray(data.record.spins)) {
+                            allSpins = data.record.spins;
+                            saveLocalHistory();
+                        }
+                        if (typeof data.record.globalLastSpin === 'number') {
+                            localStorage.setItem(GLOBAL_CD_KEY, String(data.record.globalLastSpin));
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Помилка читання хмарної бази:', e);
+            }
+        }
+
+        async function pushCloudState() {
+            if (!config.jsonBinId || !config.jsonBinKey) return;
+            try {
+                const globalLastSpin = Number(localStorage.getItem(GLOBAL_CD_KEY) || 0);
+                await fetch(`https://api.jsonbin.io/v3/b/${config.jsonBinId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': config.jsonBinKey
+                    },
+                    body: JSON.stringify({
+                        spins: allSpins.slice(0, 300),
+                        globalLastSpin: globalLastSpin,
+                        config: { ...config, jsonBinKey: config.jsonBinKey }
+                    })
+                });
+            } catch (e) {
+                console.warn('Помилка запису в хмарну базу:', e);
+            }
+        }
+
+        
+        const tgApp = window.Telegram && window.Telegram.WebApp;
+        if (tgApp) { try { tgApp.ready(); tgApp.expand(); } catch(e) {} }
+
+        function isTelegramMiniApp() {
+            return !!(tgApp && tgApp.initData && tgApp.initData.length > 0);
+        }
+        function currentPlayerId() {
+            try { return String(tgApp.initDataUnsafe.user.id); } catch(e) { return getCurrentPlayer(); }
+        }
+        function myPrizeRecords() {
+            const id = currentPlayerId();
+            return allSpins.filter(x => String(x.playerId || "") === id);
+        }
+        function renderMyPrizes() {
+            const box = document.getElementById('myPrizesBox');
+            const items = myPrizeRecords();
+            box.style.display = 'block';
+            box.innerHTML = '<h4 style="color:var(--gold);margin-bottom:8px;">🎁 Мої призи</h4>' +
+                (items.length ? items.map(x => `<p style="padding:8px 0;border-bottom:1px solid #ffffff22;">${x.prize} — <b>${x.code}</b> ${x.used ? '· використано' : '· дійсний'}</p>`).join('') : '<p>Поки що у вас немає виграшів.</p>');
+        }
+        function updateStats() {
+            const issued = allSpins.reduce((a,x) => a + (Number(x.stars)||0), 0);
+            const redeemed = allSpins.filter(x=>x.used).reduce((a,x)=>a+(Number(x.stars)||0),0);
+            const el = document.getElementById('statsSummary');
+            if (el) el.textContent = `Видано: ${issued} ⭐ · Погашено: ${redeemed} ⭐`;
+        }
+        function celebrate() {
+            const colors = ['#ffd700','#ff2a85','#9d4edd','#00e676','#ffffff'];
+            for (let i=0;i<70;i++) {
+                const bit=document.createElement('i');
+                bit.style.cssText=`position:fixed;z-index:999;top:-12px;left:${Math.random()*100}vw;width:7px;height:12px;background:${colors[i%colors.length]};transform:rotate(${Math.random()*360}deg);pointer-events:none;`;
+                document.body.appendChild(bit);
+                const duration=1800+Math.random()*1500;
+                bit.animate([{transform:'translateY(0) rotate(0deg)',opacity:1},{transform:`translate(${(Math.random()-.5)*180}px,105vh) rotate(700deg)`,opacity:0}],{duration,easing:'ease-out'});
+                setTimeout(()=>bit.remove(),duration);
+            }
+            try {
+                const AudioCtx=window.AudioContext||window.webkitAudioContext;
+                if (AudioCtx) { const ac=new AudioCtx(); const o=ac.createOscillator(); const g=ac.createGain(); o.connect(g);g.connect(ac.destination);o.frequency.value=740;g.gain.value=.08;o.start();o.stop(ac.currentTime+.18); }
+            } catch(e) {}
+        }
+        function updateSecurityControls() {
+            const t=document.getElementById('telegramOnly'), r=document.getElementById('requireSubscription'), c=document.getElementById('requiredChannel');
+            if(t) t.checked=!!config.telegramOnly;
+            if(r) r.checked=!!config.requireSubscription;
+            if(c) c.value=config.requiredChannel||'';
+        }
+        function subscriptionCheckNote() {
+            if (config.requireSubscription) {
+                alert('Перевірка підписки має бути підключена через сервер/бота. Налаштуйте серверну перевірку getChatMember перед запуском колеса.');
+                return false;
+            }
+            return true;
+        }
+
+        // Малювання колеса
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const statusText = document.getElementById('statusText');
+
+        function drawWheel() {
+            const sectors = config.sectors;
+            const n = sectors.length;
+            if (!n) return;
+            const arc = (2 * Math.PI) / n;
+            const r = canvas.width / 2;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            sectors.forEach((sec, i) => {
+                const angle = i * arc;
+                ctx.beginPath();
+                ctx.moveTo(r, r);
+                ctx.arc(r, r, r, angle, angle + arc);
+                ctx.closePath();
+                ctx.fillStyle = sec.color;
+                ctx.fill();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "rgba(255, 215, 0, 0.45)";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(r, r);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 22px 'Segoe UI', Roboto, Arial, sans-serif";
+                ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+                ctx.shadowBlur = 4;
+                ctx.fillText(sec.label, r - 30, 8);
+                ctx.restore();
+            });
+        }
+
+        // Генерація одноразового коду у форматі +1STARS-0000-XXXX
+        function generateWinCode(stars) {
+            const digits = Math.floor(1000 + Math.random() * 9000);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let suffix = '';
+            for (let i = 0; i < 4; i++) {
+                suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            const candidate = `+${stars}STARS-${digits}-${suffix}`;
+            return allSpins.some(x => x.code === candidate) ? generateWinCode(stars) : candidate;
+        }
+
+        // Перевірка таймера КД (глобального або персонального)
+        function getRemainingCooldownMs() {
+            const cdMs = (Number(config.cdMinutes) || 0) * 60 * 1000;
+            if (cdMs <= 0) return 0;
+
+            const key = config.globalCdMode ? GLOBAL_CD_KEY : PERSONAL_CD_KEY;
+            const lastSpin = Number(localStorage.getItem(key) || 0);
+            if (!lastSpin) return 0;
+
+            const elapsed = Date.now() - lastSpin;
+            return Math.max(0, cdMs - elapsed);
+        }
+
+        function updateCooldownUI() {
+            if (isSpinning) return;
+            const rem = getRemainingCooldownMs();
+            if (rem > 0) {
+                spinBtn.disabled = true;
+                const totalSec = Math.ceil(rem / 1000);
+                const mins = Math.floor(totalSec / 60);
+                const secs = String(totalSec % 60).padStart(2, '0');
+                const modeLabel = config.globalCdMode ? 'Спільне КД для всіх гравців' : 'Ваш таймер КД';
+                statusText.textContent = `⏳ ${modeLabel}: наступний оберт через ${mins}:${secs}`;
+            } else {
+                spinBtn.disabled = false;
+                statusText.textContent = 'Випробуй свою вдачу прямо зараз!';
+            }
+        }
+
+        setInterval(updateCooldownUI, 1000);
+
+        // Вибір сектора за шансом (%)
+        function pickSectorIndex() {
+            const sectors = config.sectors.filter(s => Number(s.stars) >= 1 && Number(s.chance) > 0);
+            if (!sectors.length) return 0;
+            const total = sectors.reduce((acc, s) => acc + Number(s.chance), 0);
+            let rnd = Math.random() * total;
+            for (let i = 0; i < sectors.length; i++) {
+                rnd -= (Number(sectors[i].chance) || 1);
+                if (rnd <= 0) return i;
+            }
+            return 0;
+        }
+
+        // Відправка сповіщення в Telegram
+        async function sendTelegramNotification(text) {
+            if (!config.tgToken || !config.tgChatId) return false;
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${config.tgToken}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: config.tgChatId,
+                        text: text,
+                        parse_mode: 'HTML'
+                    })
+                });
+                return res.ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        // Запуск обертання
+        spinBtn.addEventListener('click', async () => {
+            if (isSpinning || config.sectors.length === 0) return;
+            if (config.telegramOnly && !isTelegramMiniApp()) { alert('Відкрийте колесо через Telegram Mini App.'); return; }
+            if (!subscriptionCheckNote()) return;
+
+            await fetchCloudState();
+            if (getRemainingCooldownMs() > 0) {
+                updateCooldownUI();
+                return;
+            }
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            statusText.textContent = '✨ Колесо крутиться...';
+
+            const winIdx = pickSectorIndex();
+            const n = config.sectors.length;
+            const sectorDeg = 360 / n;
+            const offset = (Math.random() * 0.6 + 0.2) * sectorDeg;
+            const targetPointerAngle = winIdx * sectorDeg + offset;
+            const desiredNorm = (270 - targetPointerAngle + 360) % 360;
+            const currNorm = currentRotation % 360;
+            const delta = (desiredNorm - currNorm + 360) % 360;
+
+            currentRotation += 5 * 360 + delta;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(async () => {
+                isSpinning = false;
+                const now = Date.now();
+                localStorage.setItem(PERSONAL_CD_KEY, String(now));
+                localStorage.setItem(GLOBAL_CD_KEY, String(now));
+
+                const winner = config.sectors[winIdx];
+                const code = generateWinCode(winner.stars);
+                const player = getCurrentPlayer();
+                const timeStr = new Date().toLocaleString('uk-UA');
+
+                const record = {
+                    id: now,
+                    playerId: currentPlayerId(),
+                    time: timeStr,
+                    player: player,
+                    prize: winner.label,
+                    stars: winner.stars,
+                    code: code,
+                    used: false,
+                    usedAt: null
+                };
+
+                allSpins.unshift(record);
+                saveLocalHistory();
+                await pushCloudState();
+
+                // Показуємо вікно виграшу
+                document.getElementById('winPrizeLabel').textContent = winner.label;
+                document.getElementById('winCodeBox').textContent = code;
+                document.getElementById('winMetaInfo').innerHTML = `Бонус: <b>${winner.stars} зірочок ⭐</b><br>Гравець: ${player} | Час: ${timeStr}`;
+                document.getElementById('prizeOverlay').classList.add('active');
+                celebrate();
+                updateStats();
+
+                updateCooldownUI();
+
+                // Сповіщення власнику в Telegram
+                const tgMsg = `🎡 <b>Новий прокрут у Vibe Stars Shop!</b>
+
+👤 Гравець: <b>${player}</b>
+🎁 Виграш: <b>${winner.label}</b>
+🎟 Код: <code>${code}</code>
+🕒 Час: ${timeStr}`;
+                sendTelegramNotification(tgMsg);
+            }, 5100);
+        });
+
+        document.getElementById('copyCodeBtn').addEventListener('click', () => {
+            const code = document.getElementById('winCodeBox').textContent;
+            navigator.clipboard.writeText(code);
+            const btn = document.getElementById('copyCodeBtn');
+            btn.textContent = '✅ Скопійовано!';
+            setTimeout(() => { btn.textContent = '📋 Скопіювати код'; }, 1500);
+        });
+
+        document.getElementById('closePrizeBtn').addEventListener('click', () => {
+            document.getElementById('prizeOverlay').classList.remove('active');
+        });
+
+        // --- АДМІН ПАНЕЛЬ ---
+        const loginOverlay = document.getElementById('loginOverlay');
+        const adminOverlay = document.getElementById('adminOverlay');
+        const pinInput = document.getElementById('pinInput');
+
+        document.getElementById('openAdminBtn').addEventListener('click', () => {
+            pinInput.value = '';
+            loginOverlay.classList.add('active');
+            setTimeout(() => pinInput.focus(), 100);
+        });
+
+        document.getElementById('cancelLoginBtn').addEventListener('click', () => {
+            loginOverlay.classList.remove('active');
+        });
+
+        function checkPin() {
+            if (pinInput.value === config.pin) {
+                loginOverlay.classList.remove('active');
+                openAdminPanel();
+            } else {
+                alert('Невірний PIN-код!');
+            }
+        }
+
+        document.getElementById('confirmLoginBtn').addEventListener('click', checkPin);
+        pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPin(); });
+
+        document.getElementById('closeAdminBtn').addEventListener('click', () => {
+            adminOverlay.classList.remove('active');
+        });
+
+        // Вкладки
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+
+                if (btn.dataset.tab === 'tab-history' || btn.dataset.tab === 'tab-promos') {
+                    await fetchCloudState();
+                    renderHistoryTable();
+                    renderPromosTable();
+                }
+            });
+        });
+
+        async function openAdminPanel() {
+            document.getElementById('tgToken').value = config.tgToken || '';
+            document.getElementById('tgChatId').value = config.tgChatId || '6017267849';
+            document.getElementById('cdMinutes').value = config.cdMinutes || 0;
+            document.getElementById('globalCdMode').checked = !!config.globalCdMode;
+            document.getElementById('jsonBinId').value = config.jsonBinId || '';
+            document.getElementById('jsonBinKey').value = config.jsonBinKey || '';
+            updateSecurityControls();
+
+            renderSectorsEditor();
+            adminOverlay.classList.add('active');
+            await fetchCloudState();
+            renderHistoryTable();
+            renderPromosTable();
+        }
+
+        function renderSectorsEditor() {
+            const container = document.getElementById('sectorsContainer');
+            container.innerHTML = '';
+            config.sectors.forEach((sec, idx) => {
+                const row = document.createElement('div');
+                row.className = 'sector-row';
+                row.innerHTML = `
+                    <input type="text" class="form-input sec-label" value="${sec.label}" placeholder="+1 ⭐">
+                    <input type="number" class="form-input sec-stars" value="${sec.stars}" min="1" placeholder="1">
+                    <input type="number" class="form-input sec-chance" value="${sec.chance}" min="1" max="100" placeholder="%">
+                    <input type="color" class="sec-color" value="${sec.color}">
+                    <button class="btn-danger" title="Видалити">✕</button>
+                `;
+                row.querySelector('.btn-danger').addEventListener('click', () => {
+                    if (config.sectors.length <= 2) {
+                        alert('Має бути мінімум 2 сектори!');
+                        return;
+                    }
+                    syncSectorsFromDOM();
+                    config.sectors.splice(idx, 1);
+                    renderSectorsEditor();
+                });
+                container.appendChild(row);
+            });
+        }
+
+        function syncSectorsFromDOM() {
+            const rows = document.querySelectorAll('#sectorsContainer .sector-row');
+            const list = [];
+            rows.forEach(r => {
+                list.push({
+                    label: r.querySelector('.sec-label').value.trim() || '+1 ⭐',
+                    stars: Math.max(1, parseInt(r.querySelector('.sec-stars').value) || 1),
+                    chance: Math.max(1, parseInt(r.querySelector('.sec-chance').value) || 1),
+                    color: r.querySelector('.sec-color').value
+                });
+            });
+            config.sectors = list;
+        }
+
+        document.getElementById('addSectorBtn').addEventListener('click', () => {
+            syncSectorsFromDOM();
+            config.sectors.push({ label: "+2 ⭐", stars: 2, chance: 15, color: "#7b2cbf" });
+            renderSectorsEditor();
+        });
+
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+            syncSectorsFromDOM();
+            config.tgToken = document.getElementById('tgToken').value.trim();
+            config.tgChatId = document.getElementById('tgChatId').value.trim();
+            config.cdMinutes = Math.max(0, parseInt(document.getElementById('cdMinutes').value) || 0);
+            config.globalCdMode = document.getElementById('globalCdMode').checked;
+
+            saveConfig();
+            drawWheel();
+            updateCooldownUI();
+            alert('✅ Налаштування збережено!');
+        });
+
+        document.getElementById('testTgBtn').addEventListener('click', async () => {
+            config.tgToken = document.getElementById('tgToken').value.trim();
+            config.tgChatId = document.getElementById('tgChatId').value.trim();
+            saveConfig();
+            const ok = await sendTelegramNotification('✅ Тестове сповіщення від <b>Vibe Stars Shop — Колесо Бонусів</b>!');
+            alert(ok ? '📨 Повідомлення успішно надіслано в Telegram!' : '❌ Помилка відправки. Перевірте токен бота та ID чату.');
+        });
+
+        document.getElementById('resetPersonalCdBtn').addEventListener('click', () => {
+            localStorage.removeItem(PERSONAL_CD_KEY);
+            updateCooldownUI();
+            alert('🔄 Ваш особистий таймер КД скинуто!');
+        });
+
+        document.getElementById('resetGlobalCdBtn').addEventListener('click', async () => {
+            localStorage.removeItem(GLOBAL_CD_KEY);
+            localStorage.removeItem(PERSONAL_CD_KEY);
+            await pushCloudState();
+            updateCooldownUI();
+            alert('⚡ Глобальне КД для всіх гравців скинуто!');
+        });
+
+        // Збереження налаштувань хмарної синхронізації
+        document.getElementById('saveSyncBtn').addEventListener('click', async () => {
+            config.jsonBinId = document.getElementById('jsonBinId').value.trim();
+            config.jsonBinKey = document.getElementById('jsonBinKey').value.trim();
+            saveConfig();
+            await fetchCloudState();
+            renderHistoryTable();
+            renderPromosTable();
+            alert('✅ Ключі синхронізації збережено та дані оновлено!');
+        });
+
+        // Таблиця історії всіх прокрутів
+        function renderHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+            document.getElementById('totalSpinsCount').textContent = allSpins.length;
+
+            if (allSpins.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#aaa;">Поки що немає жодного прокруту</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allSpins.map(item => `
+                <tr>
+                    <td>${item.time}</td>
+                    <td><b>${item.player}</b></td>
+                    <td>${item.prize}</td>
+                    <td><code style="color:var(--gold); font-weight:700;">${item.code}</code></td>
+                    <td>${item.used
+                        ? `<span class="badge badge-used">Використано</span>`
+                        : `<span class="badge badge-active">Активний</span>`
+                    }</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('refreshHistoryBtn').addEventListener('click', async () => {
+            await fetchCloudState();
+            renderHistoryTable();
+            renderPromosTable();
+        });
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+            if (!confirm('Очистити всю історію прокрутів та кодів?')) return;
+            allSpins = [];
+            saveLocalHistory();
+            await pushCloudState();
+            renderHistoryTable();
+            renderPromosTable();
+        });
+
+        // Вкладка промокодів: погашення та список
+        function renderPromosTable() {
+            const tbody = document.getElementById('promosTableBody');
+            if (allSpins.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#aaa;">Список кодів порожній</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allSpins.map((item, idx) => `
+                <tr>
+                    <td><code style="color:var(--gold); font-weight:700;">${item.code}</code></td>
+                    <td>${item.prize}</td>
+                    <td>${item.player}</td>
+                    <td>${item.used
+                        ? `<span class="badge badge-used">Використано (${item.usedAt || ''})</span>`
+                        : `<span class="badge badge-active">Дійсний</span>`
+                    }</td>
+                    <td>
+                        ${item.used
+                            ? `<button class="btn-secondary" onclick="togglePromoStatus(${idx}, false)" style="padding:4px 8px; font-size:0.75rem;">Відновити</button>`
+                            : `<button class="btn-success" onclick="togglePromoStatus(${idx}, true)">Позначити використаним</button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.togglePromoStatus = async function(index, makeUsed) {
+            if (!allSpins[index]) return;
+            allSpins[index].used = makeUsed;
+            allSpins[index].usedAt = makeUsed ? new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : null;
+            saveLocalHistory();
+            await pushCloudState();
+            renderHistoryTable();
+            renderPromosTable();
+        };
+
+        document.getElementById('redeemCodeBtn').addEventListener('click', async () => {
+            const input = document.getElementById('redeemCodeInput');
+            const feedback = document.getElementById('redeemFeedback');
+            const codeQuery = input.value.trim().toUpperCase();
+
+            if (!codeQuery) {
+                feedback.style.color = '#ffb3c1';
+                feedback.textContent = '⚠️ Введіть код виграшу для перевірки.';
+                return;
+            }
+
+            await fetchCloudState();
+            const foundIdx = allSpins.findIndex(s => s.code.toUpperCase() === codeQuery);
+
+            if (foundIdx === -1) {
+                feedback.style.color = 'var(--danger)';
+                feedback.textContent = `❌ Код "${codeQuery}" не знайдено в базі виграшів!`;
+                return;
+            }
+
+            const item = allSpins[foundIdx];
+            if (item.used) {
+                feedback.style.color = 'var(--danger)';
+                feedback.textContent = `⛔ Увага! Код "${item.code}" ВЖЕ БУВ ВИКОРИСТАНИЙ раніше (${item.usedAt || 'раніше'})! Гравець: ${item.player}`;
+                return;
+            }
+
+            item.used = true;
+            item.usedAt = new Date().toLocaleString('uk-UA');
+            saveLocalHistory();
+            await pushCloudState();
+
+            input.value = '';
+            feedback.style.color = 'var(--success)';
+            feedback.textContent = `✅ Код "${item.code}" (${item.prize}) успішно погашено! Гравець: ${item.player}`;
+            renderHistoryTable();
+            renderPromosTable();
+        });
+
+        
+        document.getElementById('sendManagerBtn').addEventListener('click', () => {
+            const code = document.getElementById('winCodeBox').textContent;
+            const prize = document.getElementById('winPrizeLabel').textContent;
+            const message = `Вітаю! Я виграв(ла) ${prize}. Мій одноразовий код: ${code}`;
+            window.open(`https://t.me/falleenAngelok?text=${encodeURIComponent(message)}`, '_blank');
+        });
+        document.getElementById('myPrizesBtn').addEventListener('click', async () => {
+            await fetchCloudState(); renderMyPrizes();
+        });
+        document.getElementById('exportConfigBtn').addEventListener('click', async () => {
+            const safeConfig = { ...config, jsonBinKey: config.jsonBinKey || 'ВСТАВТЕ_JSONBIN_MASTER_KEY' };
+            const snippet = `const VIBE_STARS_CONFIG = ${JSON.stringify(safeConfig, null, 2)};`;
+            try { await navigator.clipboard.writeText(snippet); alert('Код налаштувань скопійовано.'); }
+            catch(e) { prompt('Скопіюйте код:', snippet); }
+        });
+        ['telegramOnly','requireSubscription','requiredChannel'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => {
+                config.telegramOnly = document.getElementById('telegramOnly').checked;
+                config.requireSubscription = document.getElementById('requireSubscription').checked;
+                config.requiredChannel = document.getElementById('requiredChannel').value.trim();
+                saveConfig();
+            });
+        });
+
+        // Ініціалізація
+        drawWheel();
+        fetchCloudState().then(() => { updateCooldownUI(); updateStats(); });
+        updateCooldownUI();
+    </script>
+</body>
+</html>
